@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Inventario · UAEMex</title>
+  <link rel="stylesheet" href="../src/css/styles.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Sistema de Inventario</h1>
+          <p class="brand-sub">Panel de control · UAEMex</p>
+        </div>
+      </div>
+      <div class="topbar-status">
+        <span id="modeBadge" class="badge-mode" hidden>Modo demo · datos locales</span>
+        <span id="connStatus" class="conn-status">Conectando…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Estadísticas -->
+    <section class="stats" aria-label="Estadísticas del inventario">
+      <article class="stat-card">
+        <p class="stat-label">Total de productos</p>
+        <p class="stat-value" id="statProductos">–</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Unidades en stock</p>
+        <p class="stat-value" id="statUnidades">–</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Valor del inventario</p>
+        <p class="stat-value" id="statValor">–</p>
+      </article>
+      <article class="stat-card stat-alert">
+        <p class="stat-label">Alertas de stock bajo</p>
+        <p class="stat-value" id="statAlertas">–</p>
+        <p class="stat-note" id="statAgotados"></p>
+      </article>
+    </section>
+
+    <!-- Productos -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Productos</h2>
+        <button class="btn btn-primary" id="btnNuevo" type="button">+ Nuevo producto</button>
+      </div>
+
+      <div class="toolbar">
+        <label class="field-search">
+          <span class="sr-only">Buscar productos</span>
+          <input type="search" id="inputBuscar" placeholder="Buscar por nombre, SKU o descripción…">
+        </label>
+        <label>
+          <span class="sr-only">Filtrar por categoría</span>
+          <select id="selectCategoria">
+            <option value="">Todas las categorías</option>
+          </select>
+        </label>
+        <label>
+          <span class="sr-only">Ordenar por</span>
+          <select id="selectOrden">
+            <option value="nombre-asc">Nombre (A–Z)</option>
+            <option value="nombre-desc">Nombre (Z–A)</option>
+            <option value="precio-asc">Precio (menor a mayor)</option>
+            <option value="precio-desc">Precio (mayor a menor)</option>
+            <option value="stock-asc">Stock (menor a mayor)</option>
+            <option value="stock-desc">Stock (mayor a menor)</option>
+            <option value="recientes">Modificados recientemente</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table" id="tablaProductos">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th class="num">Precio</th>
+              <th class="num">Stock</th>
+              <th>Estado</th>
+              <th>Actualizado</th>
+              <th class="acciones-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyProductos"></tbody>
+        </table>
+        <p class="empty" id="sinResultados" hidden>No se encontraron productos con esos criterios.</p>
+      </div>
+    </section>
+
+    <!-- Historial de movimientos -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Historial de movimientos</h2>
+        <span class="panel-note">Entradas y salidas de stock registradas</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="tablaMovimientos">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Producto</th>
+              <th>Tipo</th>
+              <th class="num">Cantidad</th>
+              <th>Nota</th>
+              <th class="num">Stock resultante</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyMovimientos"></tbody>
+        </table>
+        <p class="empty" id="sinMovimientos" hidden>Todavía no hay movimientos registrados.</p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Sistema de Inventario · FRONT_END_INVENTORY-UAEMex + BACK_END_INVENTORY-UAEMex</p>
+    </footer>
+  </main>
+
+  <!-- Modal: producto -->
+  <div class="overlay" id="productModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <div class="modal-head">
+        <h3 id="productModalTitle">Nuevo producto</h3>
+        <button class="btn-icon" type="button" data-close aria-label="Cerrar">×</button>
+      </div>
+      <form id="formProducto" class="form">
+        <input type="hidden" id="prodId">
+        <label>Nombre *
+          <input type="text" id="prodNombre" required maxlength="120" placeholder="Ej. Cuaderno profesional">
+        </label>
+        <div class="form-row">
+          <label>SKU
+            <input type="text" id="prodSku" maxlength="40" placeholder="Ej. OFIC-010">
+          </label>
+          <label>Categoría
+            <input type="text" id="prodCategoria" list="listaCategorias" maxlength="40" placeholder="Ej. Oficina">
+            <datalist id="listaCategorias"></datalist>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Precio *
+            <input type="number" id="prodPrecio" required min="0" step="0.01" placeholder="0.00">
+          </label>
+          <label>Stock *
+            <input type="number" id="prodStock" required min="0" step="1" placeholder="0">
+          </label>
+          <label>Stock mínimo
+            <input type="number" id="prodStockMinimo" min="0" step="1" placeholder="0">
+          </label>
+        </div>
+        <label>Descripción
+          <textarea id="prodDescripcion" rows="3" maxlength="300" placeholder="Descripción breve del producto…"></textarea>
+        </label>
+        <p class="form-error" id="formError" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close>Cancelar</button>
+          <button class="btn btn-primary" type="submit">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: movimiento -->
+  <div class="overlay" id="movementModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="movementModalTitle">
+      <div class="modal-head">
+        <h3 id="movementModalTitle">Registrar movimiento</h3>
+        <button class="btn-icon" type="button" data-close aria-label="Cerrar">×</button>
+      </div>
+      <form id="formMovimiento" class="form">
+        <input type="hidden" id="movProductId">
+        <p class="mov-producto" id="movProductoNombre"></p>
+        <div class="form-row">
+          <label>Tipo de movimiento
+            <select id="movTipo">
+              <option value="entrada">Entrada (suma stock)</option>
+              <option value="salida">Salida (resta stock)</option>
+            </select>
+          </label>
+          <label>Cantidad *
+            <input type="number" id="movCantidad" required min="1" step="1" placeholder="1">
+          </label>
+        </div>
+        <label>Nota
+          <input type="text" id="movNota" maxlength="140" placeholder="Ej. Compra a proveedor, venta, merma…">
+        </label>
+        <p class="form-error" id="movError" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close>Cancelar</button>
+          <button class="btn btn-primary" type="submit">Registrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: confirmar eliminación -->
+  <div class="overlay" id="confirmModal" hidden>
+    <div class="modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Eliminar producto</h3>
+        <button class="btn-icon" type="button" data-close aria-label="Cerrar">×</button>
+      </div>
+      <div class="form">
+        <p id="confirmText">¿Seguro que deseas eliminar este producto? Esta acción no se puede deshacer.</p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close>Cancelar</button>
+          <button class="btn btn-danger" type="button" id="btnConfirmarEliminar">Sí, eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script src="../src/app.js"></script>
+</body>
+</html>
